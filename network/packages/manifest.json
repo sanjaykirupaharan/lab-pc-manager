@@ -1,0 +1,29 @@
+[
+  {
+    "id": "7zip-win",
+    "name": "7-Zip 24.08 (Windows MSI)",
+    "os": "windows",
+    "type": "single",
+    "filename": "7z2408-x64.msi",
+    "entry_file": "7z2408-x64.msi",
+    "install_args": "/qn /norestart"
+  },
+  {
+    "id": "sample-suite-win",
+    "name": "Sample Multi-File Lab Tool (Windows Folder)",
+    "os": "windows",
+    "type": "zip_dir",
+    "filename": "sample-suite-win.zip",
+    "entry_file": "setup.exe",
+    "install_args": "/S"
+  },
+  {
+    "id": "htop-linux",
+    "name": "htop Process Viewer (Linux DEB)",
+    "os": "linux",
+    "type": "single",
+    "filename": "htop_amd64.deb",
+    "entry_file": "htop_amd64.deb",
+    "install_args": ""
+  }
+]

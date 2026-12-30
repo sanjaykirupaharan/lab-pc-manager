@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# SQLite databases (local runtime state)
+*.db
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# SSH Private & Public Keys (NEVER commit real lab keys to GitHub)
+keys/
+id_ed25519*
+*.pem
+*.ppk
+
+# Local Software Repository Installer Binaries (keep manifest.json, ignore big installers)
+network/packages/*.msi
+network/packages/*.exe
+network/packages/*.deb
+network/packages/*.zip
+network/packages/*.cab
+network/packages/*.iso
+network/packages/*.tar.gz
+
+# Logs & Temp files
+*.log
+tmp/
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
