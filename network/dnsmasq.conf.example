@@ -1,0 +1,23 @@
+# Template for the isolated lab switch. From the repository root, run
+#   bash network/setup_network.sh enp3s0 --print-dhcp
+# Replace enp3s0 with your lab Ethernet device. Use the printed configuration
+# as a standalone dnsmasq file. Do not install this unrendered template.
+
+# Disable the DNS server and bind DHCP to the selected Ethernet interface.
+port=0
+interface={interface}
+bind-interfaces
+
+# The Admin PC uses {admin_ip}. Clients lease addresses for 12 hours.
+dhcp-range={start},{end},{netmask},12h
+
+# The switch has no internet gateway or DNS server. Suppress both defaults.
+dhcp-option=option:router
+dhcp-option=option:dns-server
+
+# Optional fixed addresses outside the dynamic pool. Replace the example
+# MAC addresses with the wired MACs of the lab PCs before uncommenting.
+# dhcp-host=02:00:00:00:00:01,{reserved1}
+# dhcp-host=02:00:00:00:00:02,{reserved2}
+# dhcp-host=02:00:00:00:00:03,{reserved3}
+# dhcp-host=02:00:00:00:00:04,{reserved4}
