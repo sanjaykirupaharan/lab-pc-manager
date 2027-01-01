@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab PC Manager</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='bootstrap.min.css') }}">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+      <span class="navbar-brand mb-0 h1">Lab PC Manager (192.168.10.0/24)</span>
+      <div class="d-flex gap-2">
+        <form action="{{ url_for('manual_poll') }}" method="post">
+          <button type="submit" class="btn btn-outline-light btn-sm">Check Status &amp; Run Queue Now</button>
+        </form>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm">Reload Page</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Registered Lab PCs -->
+    <div class="card mb-4 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">Lab PCs</h5>
+        <small class="text-muted">Status checked via TCP Port 22</small>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Hostname</th>
+                <th>IP Address</th>
+                <th>MAC</th>
+                <th>OS</th>
+                <th>SSH User</th>
+                <th>Status</th>
+                <th>Last Seen</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for pc in pcs %}
+                <tr>
+                  <td class="fw-semibold">{{ pc.hostname }}</td>
+                  <td><code>{{ pc.ip }}</code></td>
+                  <td><small class="text-muted">{{ pc.mac or '—' }}</small></td>
+                  <td><span class="badge bg-secondary text-uppercase">{{ pc.os_type }}</span></td>
+                  <td><code>{{ pc.ssh_user }}</code></td>
+                  <td>
+                    {% if pc.status == 'online' %}
+                      <span class="badge bg-success">online</span>
+                    {% else %}
+                      <span class="badge bg-danger">offline</span>
+                    {% endif %}
+                  </td>
+                  <td><small class="text-muted">{{ pc.last_seen or 'Never' }}</small></td>
+                  <td>
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                      <form action="{{ url_for('queue_install') }}" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="pc_id" value="{{ pc.id }}">
+                        <select name="package_id" class="form-select form-select-sm" required>
+                          <option value="" disabled selected>Select package...</option>
+                          {% for pkg in packages %}
+                            {% if pkg.os == pc.os_type %}
+                              <option value="{{ pkg.id }}">{{ pkg.name }}</option>
+                            {% endif %}
+                          {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm">Install</button>
+                      </form>
+
+                      <form action="{{ url_for('queue_cleanup') }}" method="post">
+                        <input type="hidden" name="pc_id" value="{{ pc.id }}">
+                        <button type="submit" class="btn btn-warning btn-sm">Cleanup</button>
+                      </form>
+
+                      <form action="{{ url_for('delete_pc', pc_id=pc.id) }}" method="post">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">No lab PCs registered yet. Add one below.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Lab PC Form -->
+    <div class="card mb-4 shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0">Add Lab PC</h5>
+      </div>
+      <div class="card-body">
+        <form action="{{ url_for('add_pc') }}" method="post" class="row g-3">
+          <div class="col-md-2">
+            <label class="form-label">Hostname</label>
+            <input type="text" name="hostname" class="form-control" placeholder="LAB-PC-01" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">IP Address</label>
+            <input type="text" name="ip" class="form-control" placeholder="192.168.10.101" required>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">MAC (Optional)</label>
+            <input type="text" name="mac" class="form-control" placeholder="AA:BB:CC:DD:EE:FF">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">OS Type</label>
+            <select name="os_type" class="form-select" required>
+              <option value="windows">Windows</option>
+              <option value="linux">Linux</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">SSH User</label>
+            <input type="text" name="ssh_user" class="form-control" placeholder="Administrator" required>
+          </div>
+          <div class="col-md-1 d-flex align-items-end">
+            <button type="submit" class="btn btn-success w-100">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Task Queue & Logs -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h5 class="mb-0">Task Queue &amp; Execution Logs</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-sm table-striped align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>#</th>
+                <th>PC</th>
+                <th>Action</th>
+                <th>Package / Payload</th>
+                <th>Status</th>
+                <th>Output Log</th>
+                <th>Created</th>
+                <th>Completed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for task in tasks %}
+                <tr>
+                  <td>{{ task.id }}</td>
+                  <td>
+                    <div class="fw-semibold">{{ task.hostname }}</div>
+                    <small class="text-muted">{{ task.ip }}</small>
+                  </td>
+                  <td><span class="badge bg-dark">{{ task.action_type }}</span></td>
+                  <td><code>{{ task.payload or '—' }}</code></td>
+                  <td>
+                    {% if task.status == 'queued' %}
+                      <span class="badge bg-warning text-dark">queued</span>
+                    {% elif task.status == 'running' %}
+                      <span class="badge bg-info text-dark">running</span>
+                    {% elif task.status == 'success' %}
+                      <span class="badge bg-success">success</span>
+                    {% else %}
+                      <span class="badge bg-danger">failed</span>
+                    {% endif %}
+                  </td>
+                  <td><pre class="mb-0 small" style="max-width: 320px; white-space: pre-wrap;">{{ task.output_log or '—' }}</pre></td>
+                  <td><small class="text-muted">{{ task.created_at }}</small></td>
+                  <td><small class="text-muted">{{ task.completed_at or '—' }}</small></td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">No tasks queued yet.</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
